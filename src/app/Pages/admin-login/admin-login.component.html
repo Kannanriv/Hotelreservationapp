@@ -1,0 +1,78 @@
+<div class="login-shell">
+  <div class="ambient ambient-left"></div>
+  <div class="ambient ambient-right"></div>
+
+  <main class="login-layout">
+    <section class="login-copy">
+      <p class="eyebrow">Admin access</p>
+      <h1>Sign in to the Veloura operations dashboard.</h1>
+      <p class="copy-text">
+        Booking controls, service visibility, specialist availability, and slot blocking are protected behind
+        a server-backed admin session.
+      </p>
+
+      <div class="benefit-list">
+        <div class="benefit-card">
+          <strong>Protected route</strong>
+          <span>The admin dashboard only renders after the backend validates your session.</span>
+        </div>
+        <div class="benefit-card">
+          <strong>Database-backed</strong>
+          <span>Bookings and admin sessions are now stored in SQLite instead of a temporary JSON document.</span>
+        </div>
+        <div class="benefit-card">
+          <strong>Local override ready</strong>
+          <span>Change `ADMIN_USERNAME` and `ADMIN_PASSWORD` in the server environment when you deploy.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="login-card">
+      <div class="login-card__header">
+        <p class="eyebrow">Secure sign-in</p>
+        <h2>Admin login</h2>
+        <p class="copy-text copy-text--light">
+          Default local credentials are `admin` / `veloura-admin` unless overridden by environment variables.
+        </p>
+      </div>
+
+      @if (errorMessage) {
+        <div class="error-banner">{{ errorMessage }}</div>
+      }
+
+      <form class="login-form" (ngSubmit)="submit()">
+        <label class="field">
+          <span>Username</span>
+          <input
+            type="text"
+            name="username"
+            [(ngModel)]="username"
+            placeholder="admin"
+            autocomplete="username"
+          />
+        </label>
+
+        <label class="field">
+          <span>Password</span>
+          <input
+            type="password"
+            name="password"
+            [(ngModel)]="password"
+            placeholder="Enter admin password"
+            autocomplete="current-password"
+          />
+        </label>
+
+        <button class="submit-button" type="submit" [disabled]="isSubmitting">
+          @if (isSubmitting) {
+            Signing in...
+          } @else {
+            Open dashboard
+          }
+        </button>
+      </form>
+
+      <a class="back-link" routerLink="/">Return to guest booking app</a>
+    </section>
+  </main>
+</div>

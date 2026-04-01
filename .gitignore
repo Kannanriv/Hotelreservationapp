@@ -37,6 +37,11 @@ yarn-error.log
 testem.log
 /typings
 __screenshots__/
+/server/data/store.json
+/server/data/*.db
+/server/data/*.db-shm
+/server/data/*.db-wal
+/server/data/*.sqlite
 
 # System files
 .DS_Store

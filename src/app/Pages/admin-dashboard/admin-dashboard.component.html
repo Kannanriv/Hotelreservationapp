@@ -1,0 +1,273 @@
+<div class="dashboard-shell">
+  <header class="topbar">
+    <div class="brand-lockup">
+      <span class="brand-mark">VA</span>
+      <div>
+        <p class="eyebrow">Admin dashboard</p>
+        <h1>Veloura Control Room</h1>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <nav class="topnav" aria-label="Admin navigation">
+        <a routerLink="/">Guest booking app</a>
+        <a href="#bookings">Bookings</a>
+        <a href="#availability">Availability</a>
+      </nav>
+
+      <div class="session-chip">
+        <span>{{ adminUsername }}</span>
+        <button type="button" class="ghost-button" (click)="logout()">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="dashboard-content">
+    <section class="hero-panel">
+      <div>
+        <p class="eyebrow">Salon operations</p>
+        <h2>Manage bookings, specialists, and live service availability.</h2>
+        <p class="hero-copy">
+          This dashboard writes directly to the same JSON-backed API used by the guest booking flow, so every
+          toggle here affects the customer experience immediately.
+        </p>
+      </div>
+
+      <div class="date-panel">
+        <span class="section-tag">Focus day</span>
+        <div class="date-chip-row">
+          @for (date of dateOptions; track date.value) {
+            <button
+              type="button"
+              class="date-chip"
+              [class.is-selected]="selectedDate === date.value"
+              (click)="selectDate(date.value)"
+            >
+              {{ date.label }}
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+
+    @if (errorMessage) {
+      <section class="banner banner-error">{{ errorMessage }}</section>
+    }
+
+    @if (successMessage) {
+      <section class="banner banner-success">{{ successMessage }}</section>
+    }
+
+    <section class="metrics-grid">
+      <article class="metric-card">
+        <span>Total bookings</span>
+        <strong>{{ metrics?.totalBookings ?? 0 }}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Upcoming appointments</span>
+        <strong>{{ metrics?.upcomingBookings ?? 0 }}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Selected-day load</span>
+        <strong>{{ metrics?.selectedDateBookings ?? 0 }}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Selected-day revenue</span>
+        <strong>{{ (metrics?.selectedDateRevenue ?? 0) | currency:'USD':'symbol':'1.0-0' }}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Active services</span>
+        <strong>{{ metrics?.activeServices ?? 0 }}</strong>
+      </article>
+      <article class="metric-card">
+        <span>Available specialists</span>
+        <strong>{{ metrics?.availableSpecialists ?? 0 }}</strong>
+      </article>
+    </section>
+
+    <section class="management-grid">
+      <article class="panel-card">
+        <div class="panel-heading">
+          <div>
+            <p class="section-tag">Services</p>
+            <h3>Guest-facing availability</h3>
+          </div>
+          <span>{{ services.length }} configured</span>
+        </div>
+
+        <div class="control-list">
+          @for (service of services; track service.id) {
+            <div class="control-row">
+              <div>
+                <strong>{{ service.name }}</strong>
+                <span>{{ service.category }} · {{ service.duration }} min</span>
+              </div>
+              <button
+                type="button"
+                class="toggle-button"
+                [class.is-off]="!service.isActive"
+                [disabled]="isBusy('service:' + service.id)"
+                (click)="toggleService(service)"
+              >
+                @if (service.isActive) {
+                  Live
+                } @else {
+                  Hidden
+                }
+              </button>
+            </div>
+          }
+        </div>
+      </article>
+
+      <article class="panel-card">
+        <div class="panel-heading">
+          <div>
+            <p class="section-tag">Staff</p>
+            <h3>Specialist availability</h3>
+          </div>
+          <span>{{ specialists.length }} team members</span>
+        </div>
+
+        <div class="control-list">
+          @for (specialist of specialists; track specialist.id) {
+            <div class="control-row">
+              <div>
+                <strong>{{ specialist.name }}</strong>
+                <span>{{ specialist.role }} · {{ specialist.shift }}</span>
+              </div>
+              <button
+                type="button"
+                class="toggle-button"
+                [class.is-off]="!specialist.isAvailable"
+                [disabled]="isBusy('specialist:' + specialist.id)"
+                (click)="toggleSpecialist(specialist)"
+              >
+                @if (specialist.isAvailable) {
+                  On duty
+                } @else {
+                  Off duty
+                }
+              </button>
+            </div>
+          }
+        </div>
+      </article>
+    </section>
+
+    <section class="panel-card" id="availability">
+      <div class="panel-heading">
+        <div>
+          <p class="section-tag">Availability</p>
+          <h3>Capacity and slot blocking for {{ selectedDate }}</h3>
+        </div>
+        <span>Guest page syncs after each change</span>
+      </div>
+
+      <div class="availability-grid">
+        @for (slot of availability; track slot.label) {
+          <article class="slot-card" [class.is-blocked]="slot.isBlocked">
+            <div class="slot-card__header">
+              <div>
+                <strong>{{ slot.label }}</strong>
+                <span>{{ slot.note }}</span>
+              </div>
+              <button
+                type="button"
+                class="ghost-button"
+                [disabled]="isBusy('slot:' + slot.label + ':block')"
+                (click)="toggleSlot(slot)"
+              >
+                @if (slot.isBlocked) {
+                  Reopen
+                } @else {
+                  Block
+                }
+              </button>
+            </div>
+
+            <div class="slot-stats">
+              <span>{{ slot.bookedCount }} booked</span>
+              <span>{{ slot.remaining }} remaining</span>
+            </div>
+
+            <div class="capacity-row">
+              <button
+                type="button"
+                class="ghost-button"
+                [disabled]="isBusy('slot:' + slot.label + ':capacity')"
+                (click)="changeSlotCapacity(slot, -1)"
+              >
+                -
+              </button>
+              <strong>Capacity {{ slot.capacity }}</strong>
+              <button
+                type="button"
+                class="ghost-button"
+                [disabled]="isBusy('slot:' + slot.label + ':capacity')"
+                (click)="changeSlotCapacity(slot, 1)"
+              >
+                +
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+
+    <section class="panel-card" id="bookings">
+      <div class="panel-heading">
+        <div>
+          <p class="section-tag">Bookings</p>
+          <h3>Appointment queue</h3>
+        </div>
+        <span>{{ bookings.length }} total records</span>
+      </div>
+
+      <div class="booking-list">
+        @for (booking of bookings; track booking.id) {
+          <article class="booking-card">
+            <div class="booking-card__top">
+              <div>
+                <strong>{{ booking.guestName }}</strong>
+                <span>{{ booking.serviceName }} · {{ booking.specialistName }}</span>
+              </div>
+              <span class="booking-ref">{{ booking.reference }}</span>
+            </div>
+
+            <div class="booking-meta">
+              <span>{{ booking.date }} · {{ booking.time }}</span>
+              <span>{{ booking.totalPrice | currency:'USD':'symbol':'1.0-0' }} · {{ booking.totalDuration }} min</span>
+              <span>Created {{ booking.createdAt | date:'medium' }}</span>
+            </div>
+
+            <p class="booking-notes">
+              {{ booking.notes || 'No guest notes provided.' }}
+            </p>
+
+            <div class="booking-actions">
+              <label class="status-field">
+                <span>Status</span>
+                <select
+                  [ngModel]="booking.status"
+                  [name]="'status-' + booking.id"
+                  [disabled]="isBusy('booking:' + booking.id)"
+                  (ngModelChange)="changeBookingStatus(booking.id, $event)"
+                >
+                  @for (status of statusOptions; track status) {
+                    <option [value]="status">{{ status }}</option>
+                  }
+                </select>
+              </label>
+
+              <div class="booking-contact">
+                <span>{{ booking.phone }}</span>
+                <span>{{ booking.email }}</span>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  </main>
+</div>

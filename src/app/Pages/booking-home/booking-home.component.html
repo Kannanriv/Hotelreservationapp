@@ -1,0 +1,392 @@
+<div class="page-shell">
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <header class="topbar">
+    <a class="brand-lockup" routerLink="/" aria-label="Veloura Beauty Atelier home">
+      <span class="brand-mark">VA</span>
+      <span class="brand-copy">
+        <span class="brand-kicker">Beauty parlour booking app</span>
+        <strong>{{ brandName }}</strong>
+      </span>
+    </a>
+
+    <nav class="topnav" aria-label="Primary">
+      <a href="#services">Services</a>
+      <a href="#experience">Experience</a>
+      <a href="#team">Specialists</a>
+      <a class="nav-action" routerLink="/admin">Admin dashboard</a>
+    </nav>
+  </header>
+
+  <main class="page-content">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Luxury appointments, connected to the salon desk</p>
+        <h1>Premium beauty rituals with real-time booking and availability.</h1>
+        <p class="hero-text">
+          Book haircuts, facials, manicures, bridal styling, and finishing add-ons in a premium flow that is
+          now backed by a real booking API and synced admin controls.
+        </p>
+
+        <div class="hero-actions">
+          <a class="button button-primary" href="#booking">Reserve a slot</a>
+          <a class="button button-secondary" routerLink="/admin">Open admin</a>
+        </div>
+
+        <div class="stat-row" aria-label="Salon highlights">
+          @for (stat of stats; track stat.label) {
+            <article class="stat-card">
+              <strong>{{ stat.value }}</strong>
+              <span>{{ stat.label }}</span>
+            </article>
+          }
+        </div>
+
+        <div class="highlight-ribbon" aria-label="Experience highlights">
+          @for (tag of moodTags; track tag) {
+            <span class="highlight-pill">{{ tag }}</span>
+          }
+        </div>
+      </div>
+
+      <aside class="booking-card" id="booking">
+        <div class="booking-card__header">
+          <p class="panel-tag">Live reservation</p>
+          <h2>Reserve your beauty slot</h2>
+          <p class="panel-copy">
+            Choose a ritual, specialist, and finishing touches. Your appointment is saved to the salon backend
+            as soon as you confirm.
+          </p>
+        </div>
+
+        @if (errorMessage) {
+          <div class="status-banner">{{ errorMessage }}</div>
+        }
+
+        @if (isLoadingCatalog) {
+          <div class="loading-panel">Loading services, specialists, and availability...</div>
+        } @else {
+          <section class="booking-section" aria-labelledby="service-heading">
+            <div class="section-line">
+              <span class="field-label" id="service-heading">Choose a service</span>
+              <span class="inline-meta">
+                {{ selectedService?.category }} · {{ selectedService?.duration }} min
+              </span>
+            </div>
+
+            <div class="service-chip-grid">
+              @for (service of services; track service.id) {
+                <button
+                  type="button"
+                  class="service-option"
+                  [class.is-active]="booking.serviceId === service.id"
+                  (click)="selectService(service.id)"
+                >
+                  <span>{{ service.name }}</span>
+                  <small>{{ service.price | currency:'USD':'symbol':'1.0-0' }}</small>
+                </button>
+              }
+            </div>
+          </section>
+
+          <form class="booking-form" (ngSubmit)="confirmBooking()">
+            <div class="form-grid">
+              <label class="field">
+                <span>Guest name</span>
+                <input
+                  type="text"
+                  name="guestName"
+                  [(ngModel)]="booking.guestName"
+                  placeholder="Enter your full name"
+                  autocomplete="name"
+                />
+              </label>
+
+              <label class="field">
+                <span>Phone</span>
+                <input
+                  type="tel"
+                  name="phone"
+                  [(ngModel)]="booking.phone"
+                  placeholder="(555) 123-4567"
+                  autocomplete="tel"
+                />
+              </label>
+
+              <label class="field field--full">
+                <span>Email</span>
+                <input
+                  type="email"
+                  name="email"
+                  [(ngModel)]="booking.email"
+                  placeholder="you@example.com"
+                  autocomplete="email"
+                />
+              </label>
+
+              <label class="field">
+                <span>Specialist</span>
+                <select name="specialistId" [(ngModel)]="booking.specialistId">
+                  @for (specialist of specialists; track specialist.id) {
+                    <option [value]="specialist.id">{{ specialist.name }} · {{ specialist.role }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="field field--full">
+                <span>Notes</span>
+                <textarea
+                  name="notes"
+                  [(ngModel)]="booking.notes"
+                  placeholder="Share hair length, skin concerns, bridal timing, or finishing preferences"
+                ></textarea>
+              </label>
+            </div>
+
+            <section class="booking-section" aria-labelledby="day-heading">
+              <span class="field-label" id="day-heading">Select a day</span>
+              <div class="choice-row">
+                @for (date of dateOptions; track date.value) {
+                  <button
+                    type="button"
+                    class="choice-chip"
+                    [class.is-selected]="booking.date === date.value"
+                    (click)="selectDate(date.value)"
+                  >
+                    {{ date.label }}
+                  </button>
+                }
+              </div>
+            </section>
+
+            <section class="booking-section" aria-labelledby="time-heading">
+              <div class="section-line">
+                <span class="field-label" id="time-heading">Preferred time</span>
+                <span class="inline-meta">
+                  @if (isLoadingAvailability) {
+                    Syncing slots...
+                  } @else {
+                    {{ availability.length }} live slots
+                  }
+                </span>
+              </div>
+
+              <div class="time-grid">
+                @for (slot of availability; track slot.label) {
+                  <button
+                    type="button"
+                    class="time-card"
+                    [class.is-selected]="booking.time === slot.label"
+                    [class.is-muted]="!slot.isAvailable"
+                    [disabled]="!slot.isAvailable"
+                    (click)="selectTime(slot.label)"
+                  >
+                    <strong>{{ slot.label }}</strong>
+                    <small>{{ slot.note }}</small>
+                    <span>{{ slot.remaining }} spots left</span>
+                  </button>
+                }
+              </div>
+            </section>
+
+            <section class="booking-section" aria-labelledby="addons-heading">
+              <div class="section-line">
+                <span class="field-label" id="addons-heading">Add premium extras</span>
+                <span class="inline-meta">Optional</span>
+              </div>
+
+              <div class="addon-grid">
+                @for (addOn of catalog.addOns; track addOn.id) {
+                  <button
+                    type="button"
+                    class="addon-card"
+                    [class.is-selected]="booking.addOnIds.includes(addOn.id)"
+                    (click)="toggleAddOn(addOn.id)"
+                  >
+                    <span>
+                      <strong>{{ addOn.name }}</strong>
+                      <small>{{ addOn.description }}</small>
+                    </span>
+                    <span class="addon-price">
+                      {{ addOn.price | currency:'USD':'symbol':'1.0-0' }}
+                    </span>
+                  </button>
+                }
+              </div>
+            </section>
+
+            <section class="summary-card" aria-labelledby="summary-heading">
+              <div class="section-line">
+                <span class="field-label" id="summary-heading">Booking summary</span>
+                <span class="inline-meta">{{ totalDuration }} min total</span>
+              </div>
+
+              <div class="summary-row">
+                <span>Service</span>
+                <strong>{{ selectedService?.name }}</strong>
+              </div>
+              <div class="summary-row">
+                <span>Specialist</span>
+                <strong>{{ selectedSpecialist?.name }}</strong>
+              </div>
+              <div class="summary-row">
+                <span>Day and time</span>
+                <strong>{{ selectedDateLabel }} · {{ booking.time || 'Select a slot' }}</strong>
+              </div>
+              <div class="summary-row">
+                <span>Add-ons</span>
+                <strong>
+                  @if (selectedAddOns.length) {
+                    {{ selectedAddOns.length }} selected
+                  } @else {
+                    None
+                  }
+                </strong>
+              </div>
+              <div class="summary-row summary-row--total">
+                <span>Total</span>
+                <strong>{{ totalPrice | currency:'USD':'symbol':'1.0-0' }}</strong>
+              </div>
+            </section>
+
+            <button class="submit-button" type="submit" [disabled]="!canSubmit || isSubmitting">
+              @if (isSubmitting) {
+                Saving booking...
+              } @else {
+                Confirm booking
+              }
+            </button>
+            <p class="form-footnote">
+              Online reservations now write directly to the booking dashboard for priority check-in.
+            </p>
+          </form>
+        }
+
+        @if (confirmation; as bookingConfirmation) {
+          <section class="success-card" aria-live="polite">
+            <p class="panel-tag">Reservation confirmed</p>
+            <h3>{{ guestFirstName }}, your slot is saved.</h3>
+            <p>
+              {{ bookingConfirmation.serviceName }} with {{ bookingConfirmation.specialistName }} on
+              {{ selectedDateLabel }} at {{ bookingConfirmation.time }}.
+            </p>
+            <div class="success-meta">
+              <span>Ref {{ bookingConfirmation.reference }}</span>
+              <span>Total {{ bookingConfirmation.totalPrice | currency:'USD':'symbol':'1.0-0' }}</span>
+            </div>
+          </section>
+        }
+      </aside>
+    </section>
+
+    <section class="section-shell" id="services">
+      <div class="section-heading">
+        <div>
+          <p class="section-tag">Signature menu</p>
+          <h2>Beauty services loaded from your salon backend.</h2>
+        </div>
+        <p class="section-copy">
+          The guest app now reflects real service availability and hides any options the admin has disabled.
+        </p>
+      </div>
+
+      <div class="service-grid">
+        @for (service of services; track service.id) {
+          <article class="service-card" [class.is-active]="booking.serviceId === service.id">
+            <div class="service-card__meta">
+              <span>{{ service.category }}</span>
+              <strong>{{ service.duration }} min</strong>
+            </div>
+            <h3>{{ service.name }}</h3>
+            <p>{{ service.blurb }}</p>
+            <div class="service-card__result">{{ service.result }}</div>
+            <div class="service-card__footer">
+              <strong>{{ service.price | currency:'USD':'symbol':'1.0-0' }}</strong>
+              <button type="button" class="text-button" (click)="selectService(service.id)">
+                Select ritual
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+
+    <section class="story-grid" id="experience">
+      <article class="story-panel">
+        <p class="section-tag">Guest journey</p>
+        <h2>Designed to feel premium while staying operationally real.</h2>
+        <div class="step-list">
+          @for (step of experienceSteps; track step.step) {
+            <div class="step-card">
+              <span class="step-number">{{ step.step }}</span>
+              <div>
+                <h3>{{ step.title }}</h3>
+                <p>{{ step.description }}</p>
+              </div>
+            </div>
+          }
+        </div>
+      </article>
+
+      <aside class="membership-panel">
+        <p class="section-tag section-tag--light">Connected salon operations</p>
+        <h2>What changed behind the scenes.</h2>
+        <div class="membership-list">
+          <div class="membership-item">
+            <strong>Persisted bookings</strong>
+            <span>Appointments are written to a real local API instead of staying in temporary browser state.</span>
+          </div>
+          <div class="membership-item">
+            <strong>Specialist syncing</strong>
+            <span>Only staff members marked available by admin appear in the booking flow.</span>
+          </div>
+          <div class="membership-item">
+            <strong>Slot control</strong>
+            <span>Blocked or limited sessions are reflected immediately in the customer booking page.</span>
+          </div>
+          <div class="membership-item">
+            <strong>Premium feel preserved</strong>
+            <span>The experience still reads as a beauty brand, not a generic admin form.</span>
+          </div>
+        </div>
+        <a class="button button-light" routerLink="/admin">Review the dashboard</a>
+      </aside>
+    </section>
+
+    <section class="showcase-grid" id="team">
+      <div class="section-heading section-heading--stack">
+        <div>
+          <p class="section-tag">Specialists</p>
+          <h2>Experts available for the ritual you choose.</h2>
+        </div>
+        <p class="section-copy">
+          Staff availability is controlled from the admin dashboard and reflected here automatically.
+        </p>
+      </div>
+
+      <div class="specialist-grid">
+        @for (specialist of specialists; track specialist.id) {
+          <article class="specialist-card" [class.is-featured]="booking.specialistId === specialist.id">
+            <p>{{ specialist.role }}</p>
+            <h3>{{ specialist.name }}</h3>
+            <span class="specialist-meta">{{ specialist.experience }} · {{ specialist.shift }}</span>
+            <p class="specialist-focus">{{ specialist.focus }}</p>
+          </article>
+        }
+      </div>
+
+      <div class="testimonial-grid">
+        @for (testimonial of testimonials; track testimonial.name) {
+          <blockquote class="testimonial-card">
+            <p>"{{ testimonial.quote }}"</p>
+            <footer>
+              <strong>{{ testimonial.name }}</strong>
+              <span>{{ testimonial.detail }}</span>
+            </footer>
+          </blockquote>
+        }
+      </div>
+    </section>
+  </main>
+</div>
